@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AquaPureva Gestion</title>
+  <link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0878d1">
 <style>
 body {
   margin: 0;
@@ -53,5 +55,12 @@ button {
 <p><a href="#">Mot de passe oublié ?</a></p>
 <button>Créer un compte</button>
 </main>
+  <script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js");
+  });
+}
+</script>
 </body>
 </html>
