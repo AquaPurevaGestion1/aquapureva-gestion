@@ -62,5 +62,16 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL = "https://zdlxytdobwkemgzzlove.supabase.co/rest/v1/";
+const SUPABASE_KEY = "sb_publishable_NklKEvo5krLN9J677h9nbQ_YaIInsnn";
+
+const supabaseClient = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+</script>
 </body>
 </html>
