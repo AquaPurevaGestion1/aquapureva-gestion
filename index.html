@@ -72,6 +72,20 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
+  async function testerConnexion() {
+  const { error } = await supabaseClient
+    .from("profiles")
+    .select("id")
+    .limit(1);
+
+  if (error) {
+    alert("Erreur de connexion : " + error.message);
+  } else {
+    alert("AquaPureva est bien connectée à Supabase !");
+  }
+}
+
+testerConnexion();
 </script>
 </body>
 </html>
