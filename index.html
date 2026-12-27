@@ -53,7 +53,14 @@ button {
 <input type="password" placeholder="Mot de passe">
 <button>Se connecter</button>
 <p><a href="#">Mot de passe oublié ?</a></p>
-<button>Créer un compte</button>
+<form id="signupForm">
+  <h3>Inscription d'un employé</h3>
+  <input id="signupName" type="text" placeholder="Nom complet" required>
+  <input id="signupPhone" type="tel" placeholder="Numéro de téléphone" required>
+  <input id="signupPassword" type="password" placeholder="Mot de passe (8 caractères minimum)" minlength="8" required>
+  <button type="submit">Envoyer ma demande</button>
+  <p id="signupMessage"></p>
+</form>
 </main>
   <script>
 if ("serviceWorker" in navigator) {
@@ -85,6 +92,33 @@ const supabaseClient = window.supabase.createClient(
   }
 }
 
+</script>
+  <script>
+document.getElementById("signupForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const message = document.getElementById("signupMessage");
+  message.textContent = "Envoi en cours...";
+
+  const { data, error } = await supabaseClient.functions.invoke(
+    "employee-signup",
+    {
+      body: {
+        name: document.getElementById("signupName").value.trim(),
+        phone: document.getElementById("signupPhone").value.trim(),
+        password: document.getElementById("signupPassword").value
+      }
+    }
+  );
+
+  if (error) {
+    message.textContent = "Erreur : " + error.message;
+    return;
+  }
+
+  message.textContent = data.message;
+  document.getElementById("signupForm").reset();
+});
 </script>
 </body>
 </html>
