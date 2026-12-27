@@ -120,5 +120,111 @@ document.getElementById("signupForm").addEventListener("submit", async (event) =
   document.getElementById("signupForm").reset();
 });
 </script>
+  
+<section id="adminPanel" style="display:none; padding:20px; background:#eef5ff; border-radius:12px; margin:20px 0;">
+  <h2>Espace administrateur</h2>
+  <h3>Demandes d'inscription en attente</h3>
+  <button id="loadRequests">Actualiser les demandes</button>
+  <div id="requestsList">Clique sur Actualiser pour afficher les demandes.</div>
+  <p id="adminMessage"></p>
+</section>
+
+<script>
+const adminPanel = document.getElementById("adminPanel");
+const loadRequests = document.getElementById("loadRequests");
+const requestsList = document.getElementById("requestsList");
+const adminMessage = document.getElementById("adminMessage");
+
+async function checkAdminAccess() {
+  const { data: sessionData } = await supabaseClient.auth.getSession();
+  const session = sessionData.session;
+
+  if (!session) return;
+
+  const { data: role, error } = await supabaseClient
+    .from("employee_roles")
+    .select("role")
+    .eq("user_id", session.user.id)
+    .maybeSingle();
+
+  if (!error && ["admin", "administrateur"].includes(
+    String(role?.role || "").toLowerCase()
+  )) {
+    adminPanel.style.display = "block";
+  }
+}
+
+async function refreshRequests() {
+  requestsList.textContent = "Chargement...";
+  adminMessage.textContent = "";
+
+  const { data, error } = await supabaseClient.functions.invoke(
+    "employee-approval",
+    { body: { action: "list" } }
+  );
+
+  if (error || data?.error) {
+    requestsList.textContent = "Impossible de charger les demandes.";
+    adminMessage.textContent = data?.error || error?.message || "";
+    return;
+  }
+
+  const requests = data.requests || [];
+
+  if (requests.length === 0) {
+    requestsList.textContent = "Aucune demande en attente.";
+    return;
+  }
+
+  requestsList.replaceChildren();
+
+  requests.forEach((request) => {
+    const card = document.createElement("div");
+    card.style.cssText = "background:white;padding:12px;margin:10px 0;border-radius:8px;";
+
+    const info = document.createElement("p");
+    info.textContent = `${request.full_name} — ${request.phone}`;
+    card.appendChild(info);
+
+    ["approved", "rejected"].forEach((decision) => {
+      const button = document.createElement("button");
+      button.textContent = decision === "approved" ? "Accepter" : "Refuser";
+      button.style.marginRight = "8px";
+      button.onclick = async () => {
+        if (!confirm(decision === "approved"
+          ? "Accepter cette inscription ?"
+          : "Refuser cette inscription ?")) return;
+
+        button.disabled = true;
+
+        const { data: result, error: actionError } =
+          await supabaseClient.functions.invoke("employee-approval", {
+            body: { user_id: request.id, decision }
+          });
+
+        if (actionError || result?.error) {
+          adminMessage.textContent =
+            result?.error || actionError?.message || "Erreur.";
+          button.disabled = false;
+          return;
+        }
+
+        await refreshRequests();
+      };
+      card.appendChild(button);
+    });
+
+    requestsList.appendChild(card);
+  });
+}
+
+loadRequests.addEventListener("click", refreshRequests);
+
+if (supabaseClient.auth) {
+  checkAdminAccess();
+  supabaseClient.auth.onAuthStateChange(() => checkAdminAccess());
+}
+</script>
+
 </body>
 </html>
