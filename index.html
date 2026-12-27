@@ -226,5 +226,57 @@ if (supabaseClient.auth) {
 }
 </script>
 
+  
+<script>
+document.getElementById("loginButton").addEventListener("click", async () => {
+  const identifier = document.getElementById("loginPhone").value.trim();
+  const password = document.getElementById("loginPassword").value;
+
+  if (!identifier || !password) {
+    alert("Entre ton identifiant et ton mot de passe.");
+    return;
+  }
+
+  const button = document.getElementById("loginButton");
+  button.disabled = true;
+
+  try {
+    if (identifier.includes("@")) {
+      const { error } = await supabaseClient.auth.signInWithPassword({
+        email: identifier,
+        password
+      });
+
+      if (error) throw error;
+    } else {
+      const { data, error } = await supabaseClient.functions.invoke(
+        "employee-login",
+        { body: { phone: identifier, password } }
+      );
+
+      if (error || data?.error) {
+        throw new Error(data?.error || error.message);
+      }
+
+      const { error: sessionError } =
+        await supabaseClient.auth.setSession({
+          access_token: data.access_token,
+          refresh_token: data.refresh_token
+        });
+
+      if (sessionError) throw sessionError;
+    }
+
+    alert("Connexion réussie !");
+    await checkAdminAccess();
+
+  } catch (error) {
+    alert(error.message || "Échec de la connexion.");
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+
 </body>
 </html>
