@@ -139,7 +139,13 @@ async function checkAdminAccess() {
   const { data: sessionData } = await supabaseClient.auth.getSession();
   const session = sessionData.session;
 
-  if (!session) return;
+  const publicPage = document.querySelector("main");
+
+  if (!session) {
+    publicPage.style.display = "block";
+    adminPanel.style.display = "none";
+    return;
+  }
 
   const { data: role, error } = await supabaseClient
     .from("employee_roles")
@@ -150,10 +156,13 @@ async function checkAdminAccess() {
   if (!error && ["admin", "administrateur"].includes(
     String(role?.role || "").toLowerCase()
   )) {
+    publicPage.style.display = "none";
     adminPanel.style.display = "block";
+  } else {
+    publicPage.style.display = "block";
+    adminPanel.style.display = "none";
   }
 }
-
 
 async function refreshRequests() {
   requestsList.textContent = "Chargement...";
