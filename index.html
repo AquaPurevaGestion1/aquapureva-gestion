@@ -134,6 +134,23 @@ const adminPanel = document.getElementById("adminPanel");
 const loadRequests = document.getElementById("loadRequests");
 const requestsList = document.getElementById("requestsList");
 const adminMessage = document.getElementById("adminMessage");
+  const logoutButton = document.createElement("button");
+logoutButton.textContent = "Se déconnecter";
+logoutButton.style.cssText =
+  "background:#dc3545;color:white;padding:12px;border:0;border-radius:8px;margin:15px 0;cursor:pointer;";
+
+adminPanel.insertBefore(logoutButton, adminPanel.firstChild);
+
+logoutButton.addEventListener("click", async () => {
+  const { error } = await supabaseClient.auth.signOut();
+
+  if (error) {
+    alert("Impossible de se déconnecter : " + error.message);
+    return;
+  }
+
+  window.location.reload();
+});
 
 async function checkAdminAccess() {
   const { data: sessionData } = await supabaseClient.auth.getSession();
