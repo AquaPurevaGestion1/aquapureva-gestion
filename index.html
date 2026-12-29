@@ -1,11 +1,13 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AquaPureva Gestion</title>
-  <link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0878d1">
+
 <style>
 body {
   margin: 0;
@@ -26,50 +28,98 @@ main {
   background: white;
   border-radius: 15px;
 }
-input, button {
+input, button, select {
   box-sizing: border-box;
   width: 100%;
   padding: 14px;
   margin: 10px 0;
   border-radius: 8px;
 }
-input { border: 1px solid #bbb; }
+input, select {
+  border: 1px solid #bbb;
+}
 button {
   border: none;
   background: #0878d1;
   color: white;
   font-weight: bold;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+#adminPanel {
+  max-width: 600px;
+  margin: 25px auto;
 }
 </style>
 </head>
+
 <body>
+
 <header>
-<h1>💧 AquaPureva</h1>
-<p>Gestion intelligente</p>
+  <h1>💧 AquaPureva</h1>
+  <p>Gestion intelligente</p>
 </header>
+
 <main>
-<h2>Connexion</h2>
-<input id="loginPhone" type="tel" placeholder="Numéro de téléphone" required>
-<input id="loginPassword" type="password" placeholder="Mot de passe" required>
-<button type="button" id="loginButton">Se connecter</button>
-<p><a href="#">Mot de passe oublié ?</a></p>
-<form id="signupForm">
-  <h3>Inscription d'un employé</h3>
-  <input id="signupName" type="text" placeholder="Nom complet" required>
-  <input id="signupPhone" type="tel" placeholder="Numéro de téléphone" required>
-  <input id="signupPassword" type="password" placeholder="Mot de passe (8 caractères minimum)" minlength="8" required>
-  <button type="submit">Envoyer ma demande</button>
-  <p id="signupMessage"></p>
-</form>
+  <h2>Connexion</h2>
+
+  <input id="loginPhone" type="tel"
+    placeholder="Numéro de téléphone ou email" required>
+
+  <input id="loginPassword" type="password"
+    placeholder="Mot de passe" required>
+
+  <button type="button" id="loginButton">Se connecter</button>
+
+  <p><a href="#">Mot de passe oublié ?</a></p>
+
+  <form id="signupForm">
+    <h3>Inscription d'un employé</h3>
+
+    <input id="signupName" type="text"
+      placeholder="Nom complet" required>
+
+    <input id="signupPhone" type="tel"
+      placeholder="Numéro de téléphone" required>
+
+    <input id="signupPassword" type="password"
+      placeholder="Mot de passe (8 caractères minimum)"
+      minlength="8" required>
+
+    <button type="submit">Envoyer ma demande</button>
+    <p id="signupMessage"></p>
+  </form>
 </main>
-  <script>
+
+<section id="adminPanel"
+  style="display:none; padding:20px; background:#eef5ff;
+  border-radius:12px; margin:20px auto;">
+
+  <h2>Espace administrateur</h2>
+  <h3>Demandes d'inscription en attente</h3>
+
+  <button id="loadRequests">Actualiser les demandes</button>
+
+  <div id="requestsList">
+    Clique sur Actualiser pour afficher les demandes.
+  </div>
+
+  <p id="adminMessage"></p>
+</section>
+
+<script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js");
+    navigator.serviceWorker.register("./sw.js")
+      .catch(error => console.error("Service Worker :", error));
   });
 }
 </script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script>
 const SUPABASE_URL = "https://zdlxytdobwkemgzzlove.supabase.co";
@@ -79,7 +129,25 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
-  async function testerConnexion() {
+
+// Récupération des messages d'erreur des fonctions Supabase
+async function getFunctionError(error) {
+  let message = error?.message || "Une erreur est survenue.";
+
+  try {
+    const response = error?.context;
+
+    if (response && typeof response.clone === "function") {
+      const details = await response.clone().json();
+      message = details.error || details.message || message;
+    }
+  } catch (_) {}
+
+  return message;
+}
+
+// Test de connexion à Supabase
+async function testerConnexion() {
   const { error } = await supabaseClient
     .from("profiles")
     .select("id")
@@ -92,52 +160,61 @@ const supabaseClient = window.supabase.createClient(
   }
 }
 
-</script>
-  <script>
-document.getElementById("signupForm").addEventListener("submit", async (event) => {
-  event.preventDefault();
+// INSCRIPTION D'UN EMPLOYÉ
+document.getElementById("signupForm").addEventListener(
+  "submit",
+  async (event) => {
+    event.preventDefault();
 
-  const message = document.getElementById("signupMessage");
-  message.textContent = "Envoi en cours...";
+    const form = document.getElementById("signupForm");
+    const message = document.getElementById("signupMessage");
+    const submitButton = form.querySelector('button[type="submit"]');
 
-  const { data, error } = await supabaseClient.functions.invoke(
-    "employee-signup",
-    {
-      body: {
-        name: document.getElementById("signupName").value.trim(),
-        phone: document.getElementById("signupPhone").value.trim(),
-        password: document.getElementById("signupPassword").value
+    message.textContent = "Envoi en cours...";
+    submitButton.disabled = true;
+
+    try {
+      const { data, error } = await supabaseClient.functions.invoke(
+        "employee-signup",
+        {
+          body: {
+            name: document.getElementById("signupName").value.trim(),
+            phone: document.getElementById("signupPhone").value.trim(),
+            password: document.getElementById("signupPassword").value
+          }
+        }
+      );
+
+      if (error) {
+        throw new Error(await getFunctionError(error));
       }
+
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+
+      message.textContent =
+        data?.message || "Demande envoyée avec succès.";
+
+      form.reset();
+
+    } catch (error) {
+      message.textContent = "Erreur : " + error.message;
+    } finally {
+      submitButton.disabled = false;
     }
-  );
-
-  if (error) {
-    message.textContent = "Erreur : " + error.message;
-    return;
   }
+);
 
-  message.textContent = data.message;
-  document.getElementById("signupForm").reset();
-});
-</script>
-  
-<section id="adminPanel" style="display:none; padding:20px; background:#eef5ff; border-radius:12px; margin:20px 0;">
-  <h2>Espace administrateur</h2>
-  <h3>Demandes d'inscription en attente</h3>
-  <button id="loadRequests">Actualiser les demandes</button>
-  <div id="requestsList">Clique sur Actualiser pour afficher les demandes.</div>
-  <p id="adminMessage"></p>
-</section>
-
-<script>
+// ESPACE ADMINISTRATEUR
 const adminPanel = document.getElementById("adminPanel");
 const loadRequests = document.getElementById("loadRequests");
 const requestsList = document.getElementById("requestsList");
 const adminMessage = document.getElementById("adminMessage");
-  const logoutButton = document.createElement("button");
+
+const logoutButton = document.createElement("button");
 logoutButton.textContent = "Se déconnecter";
-logoutButton.style.cssText =
-  "background:#dc3545;color:white;padding:12px;border:0;border-radius:8px;margin:15px 0;cursor:pointer;";
+logoutButton.style.background = "#dc3545";
 
 adminPanel.insertBefore(logoutButton, adminPanel.firstChild);
 
@@ -152,17 +229,20 @@ logoutButton.addEventListener("click", async () => {
   window.location.reload();
 });
 
+// Vérifier si l'utilisateur est administrateur
 async function checkAdminAccess() {
-  const { data: sessionData } = await supabaseClient.auth.getSession();
-  const session = sessionData.session;
-
   const publicPage = document.querySelector("main");
 
-  if (!session) {
+  const { data: sessionData, error: sessionError } =
+    await supabaseClient.auth.getSession();
+
+  if (sessionError || !sessionData.session) {
     publicPage.style.display = "block";
     adminPanel.style.display = "none";
     return;
   }
+
+  const session = sessionData.session;
 
   const { data: role, error } = await supabaseClient
     .from("employee_roles")
@@ -181,6 +261,7 @@ async function checkAdminAccess() {
   }
 }
 
+// CHARGER LES DEMANDES D'INSCRIPTION
 async function refreshRequests() {
   requestsList.textContent = "Chargement...";
   adminMessage.textContent = "";
@@ -193,11 +274,11 @@ async function refreshRequests() {
   if (error || data?.error) {
     requestsList.textContent = "Impossible de charger les demandes.";
     adminMessage.textContent =
-      data?.error || error?.message || "Erreur.";
+      data?.error || await getFunctionError(error);
     return;
   }
 
-  const requests = data.requests || [];
+  const requests = data?.requests || [];
 
   if (requests.length === 0) {
     requestsList.textContent = "Aucune demande en attente.";
@@ -208,15 +289,14 @@ async function refreshRequests() {
 
   requests.forEach((request) => {
     const card = document.createElement("div");
+
     card.style.cssText =
       "background:white;padding:15px;margin:12px 0;border-radius:10px;";
 
     const info = document.createElement("p");
-    info.textContent =
-      request.full_name + " — " + request.phone;
+    info.textContent = request.full_name + " — " + request.phone;
 
     const select = document.createElement("select");
-    select.style.cssText = "display:block;padding:10px;margin:10px 0;";
 
     const options = [
       ["", "Choisir le rôle"],
@@ -260,18 +340,18 @@ async function refreshRequests() {
 
       if (actionError || result?.error) {
         adminMessage.textContent =
-          result?.error || actionError?.message || "Erreur.";
+          result?.error || await getFunctionError(actionError);
         accept.disabled = false;
         return;
       }
 
-      alert(result.message);
+      alert(result?.message || "Inscription acceptée.");
       await refreshRequests();
     };
 
     const reject = document.createElement("button");
     reject.textContent = "Refuser";
-    reject.style.marginLeft = "8px";
+    reject.style.background = "#dc3545";
 
     reject.onclick = async () => {
       if (!confirm("Refuser cette inscription ?")) return;
@@ -291,12 +371,12 @@ async function refreshRequests() {
 
       if (actionError || result?.error) {
         adminMessage.textContent =
-          result?.error || actionError?.message || "Erreur.";
+          result?.error || await getFunctionError(actionError);
         reject.disabled = false;
         return;
       }
 
-      alert(result.message);
+      alert(result?.message || "Inscription refusée.");
       await refreshRequests();
     };
 
@@ -309,65 +389,91 @@ async function refreshRequests() {
   });
 }
 
-
 loadRequests.addEventListener("click", refreshRequests);
 
-if (supabaseClient.auth) {
-  checkAdminAccess();
-  supabaseClient.auth.onAuthStateChange(() => checkAdminAccess());
-}
-</script>
+// CONNEXION ADMINISTRATEUR ET EMPLOYÉ
+document.getElementById("loginButton").addEventListener(
+  "click",
+  async () => {
+    const identifier =
+      document.getElementById("loginPhone").value.trim();
 
-  document.getElementById("loginButton").addEventListener("click", async () => {
-  const identifier = document.getElementById("loginPhone").value.trim();
-  const password = document.getElementById("loginPassword").value;
+    const password =
+      document.getElementById("loginPassword").value;
 
-  if (!identifier || !password) {
-    alert("Entre ton identifiant et ton mot de passe.");
-    return;
-  }
-
-  const button = document.getElementById("loginButton");
-  button.disabled = true;
-
-  try {
-    if (identifier.includes("@")) {
-      const { error } = await supabaseClient.auth.signInWithPassword({
-        email: identifier,
-        password
-      });
-
-      if (error) throw error;
-    } else {
-      const { data, error } = await supabaseClient.functions.invoke(
-        "employee-login",
-        { body: { phone: identifier, password } }
-      );
-
-      if (error || data?.error) {
-        throw new Error(data?.error || error.message);
-      }
-
-      const { error: sessionError } =
-        await supabaseClient.auth.setSession({
-          access_token: data.access_token,
-          refresh_token: data.refresh_token
-        });
-
-      if (sessionError) throw sessionError;
+    if (!identifier || !password) {
+      alert("Entre ton numéro de téléphone et ton mot de passe.");
+      return;
     }
 
-    alert("Connexion réussie !");
-    await checkAdminAccess();
+    const button = document.getElementById("loginButton");
+    button.disabled = true;
 
-  } catch (error) {
-    alert(error.message || "Échec de la connexion.");
-  } finally {
-    button.disabled = false;
+    try {
+      if (identifier.includes("@")) {
+
+        // Connexion administrateur avec email
+        const { error } =
+          await supabaseClient.auth.signInWithPassword({
+            email: identifier,
+            password
+          });
+
+        if (error) throw error;
+
+      } else {
+
+        // Connexion employé avec numéro de téléphone
+        const { data, error } =
+          await supabaseClient.functions.invoke(
+            "employee-login",
+            {
+              body: {
+                phone: identifier,
+                password
+              }
+            }
+          );
+
+        if (error) {
+          throw new Error(await getFunctionError(error));
+        }
+
+        if (data?.error) {
+          throw new Error(data.error);
+        }
+
+        if (!data?.access_token || !data?.refresh_token) {
+          throw new Error("Réponse de connexion incomplète.");
+        }
+
+        const { error: sessionError } =
+          await supabaseClient.auth.setSession({
+            access_token: data.access_token,
+            refresh_token: data.refresh_token
+          });
+
+        if (sessionError) throw sessionError;
+      }
+
+      alert("Connexion réussie !");
+      await checkAdminAccess();
+
+    } catch (error) {
+      alert(error.message || "Échec de la connexion.");
+    } finally {
+      button.disabled = false;
+    }
   }
+);
+
+// Vérification de la session au chargement
+checkAdminAccess().catch(console.error);
+
+supabaseClient.auth.onAuthStateChange(() => {
+  checkAdminAccess().catch(console.error);
 });
 
-<script>
 </script>
 
 </body>
