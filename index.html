@@ -318,9 +318,7 @@ if (supabaseClient.auth) {
 }
 </script>
 
-  
-<script>
-document.getElementById("loginButton").addEventListener("click", async () => {
+  document.getElementById("loginButton").addEventListener("click", async () => {
   const identifier = document.getElementById("loginPhone").value.trim();
   const password = document.getElementById("loginPassword").value;
 
@@ -368,6 +366,8 @@ document.getElementById("loginButton").addEventListener("click", async () => {
     button.disabled = false;
   }
 });
+
+<script>
 </script>
 
 </body>
